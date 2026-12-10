@@ -141,8 +141,8 @@ HSdat <- function(n, epidemic, tstart, tstop) {
   }
   
   # generate Etimes for complete epidemic
-  # Erisk indicates risk of exposure at tstart (?)
-  # Estat indicates occurrence of exposure on or before tstart (?)
+  # Erisk indicates risk of exposure at tstart 
+  # Estat indicates occurrence of exposure on or before tstart
   # Erisk = 1 and Estat = 0 for right-censored data
   # Erisk = 0 and Estat = 1 for left-censored data
   # Erisk = Estat = 1 for observed exposures
@@ -287,7 +287,8 @@ HSsurv <- function(
 # plot HS estimates against SEIR curves
 HSplot <- function(
     hsestimate, epidemic, curves = "SEIR", ylim = c(0, 1),
-    Scolor = "#23CE6B", Ecolor = "#E3D888", Icolor = "#79ADDC", Rcolor = "#9D5C63", ...
+    Scolor = "#23CE6B", Ecolor = "#E3D888", Icolor = "#79ADDC", Rcolor = "#9D5C63",
+    legend_pos = "right", ...  # legend_pos: any legend() position, or NULL for no legend
 ) {
   Esurv <- hsestimate$Esurv
   Isurv <- hsestimate$Isurv
@@ -334,9 +335,26 @@ HSplot <- function(
     Rsurv$time, 1 - Rsurv$lower, type = Rsurv_type,
     lty = "dotted", col = Rcolor)
   lines(epidemic$time, epidemic$R, type = Rtype, col = Rcolor)
-  
+
   # add grid
   grid()
+
+  # legend: colors = compartments shown, line types = true / estimate / CI
+  if (!is.null(legend_pos)) {
+    comp <- c(S = Scolor, E = Ecolor, I = Icolor, R = Rcolor)
+    comp <- comp[sapply(names(comp), grepl, x = curves)]
+    ci_comps <- intersect(c("S", "R"), names(comp)) # only S and R have CI lines
+    ci_label <- paste0(round(100 * hsestimate$level), "% CI (", paste(ci_comps, collapse = ", "), ")")
+    has_ci <- length(ci_comps) > 0
+    legend(
+      legend_pos,
+      legend = c(names(comp), "True", "HS estimate", if (has_ci) ci_label),
+      col = c(comp, "black", "black", if (has_ci) "black"),
+      lty = c(rep("solid", length(comp)), "solid", "dashed", if (has_ci) "dotted"),
+      lwd = c(rep(3, length(comp)), 1, 1, if (has_ci) 1),
+      bg = "white", cex = 0.8
+    )
+  }
 }
 
 # Estimate empirical rhos from network data
