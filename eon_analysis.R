@@ -188,7 +188,7 @@ true_sim <- read.csv("eon_simulations/true_deg100_r02.csv")
 
 # Cori estimates
 cori_gt <- read.csv("eon_simulations/cori_pairs_deg100_r02.csv")
-cori_incidence <- read.csv("eon_simulations/cori_incidence_deg100_r02 .csv")
+cori_incidence <- read.csv("eon_simulations/cori_incidence_deg100_r02.csv")
 names(cori_incidence) <- c("time", "incidence")
 cori_gt$SI <- cori_gt$etime_infectee - cori_gt$etime_infector
 
@@ -456,7 +456,7 @@ adaptive_smooth_plot1 <- function(DSAsmooth, Cori = NULL, truth, ymax) {
       values = c("DSA estimate" = "#DA8210"))
   }
     plot <- plot + labs(x = "Time (days)", y = expression(R[t]), color = NULL) +
-      coord_cartesian(ylim = c(0, ymax), xlim = c(0, 150))
+      coord_cartesian(ylim = c(0, ymax), xlim = c(0, max(dsa_dat$time)))
     return(plot)
 }
 
@@ -494,65 +494,71 @@ cori_plots <- function(coriA, coriB, coriC, true_dat, R0, pop, ymax) {
     # CoriC (most fair)
     geom_ribbon(data = coriC, aes(x = time, ymin = lowerRt, ymax = upperRt),
                 fill = "palegreen", alpha = 0.3) +
-    geom_line(data = coriC, aes(x = time, y = estimate, color = "Chronological Cori")) +
+    geom_line(data = coriC, aes(x = time, y = estimate, color = "Time-consistent Cori")) +
     
     labs(x = "Time (days)", y = expression(R[t]), color = NULL) +
     scale_color_manual(
       values = c(
         "Cori pairs data" = "#DA8210",
         "Oracle estimate" = "#00008B",
-        "Chronological Cori" = "#06402B" 
+        "Time-consistent Cori" = "#06402B" 
       )
     ) + coord_cartesian(ylim = c(0, ymax), xlim = c(0, 150))
 }
 
+cori_plots(coriA = cori_ora, coriB = cori_res, coriC = cori_chrono, true_dat = true_sim,
+          R0 = 2, pop = 2000, ymax = 3)
+
 # Cori panel plot
-cori_plots1 <- function(coriA, coriB, coriC, true_dat, ymax) {
+cori_plots1 <- function(cori10, cori20, cori50, true_dat10, true_dat20, true_dat50, ymax) {
   
-  pairs_res <- coriB$R
+  #pairs_res <- coriB$R
   common_layers <- list(
     theme_minimal(),
     coord_cartesian(ylim = c(0, ymax), xlim = c(0, 150)),
     theme(legend.position = "none")
   )
   
-  # Panel 1: CoriA (Oracle estimate)
+  # Panel 1: Cori10
   p1 <- ggplot() +
     common_layers +
-    geom_ribbon(data = coriA, aes(x = time, ymin = Cori.025, ymax = Cori.975), 
+    geom_ribbon(data = cori10, aes(x = time, ymin = Cori.025, ymax = Cori.975), 
                 fill = "gray", alpha = 0.3) +
-    geom_line(data = true_dat, aes(x = time, y = true_rt), color = "black", 
+    geom_line(data = true_dat10, aes(x = time, y = true_rt), color = "black", 
               linetype = "dashed") +
-    geom_line(data = coriA, aes(x = time, y = Cori.mean), color = "#006C67") +
+    geom_line(data = cori10, aes(x = time, y = Cori.mean), color = "#006C67") +
     labs(x = NULL, y = expression(R[t]), color = NULL, 
-         title = "Oracle estimate (Cori A)") 
+         title = "Degree 10") 
 
-  # Panel 2: CoriB (Cori pairs data)
+  # Panel 2: Cori20
   p2 <- ggplot() +
     common_layers +
-    geom_ribbon(data = pairs_res, aes(x = t_start, ymin = `Quantile.0.025(R)`, 
-                                      ymax = `Quantile.0.975(R)`), fill = "gray", 
+    geom_ribbon(data = cori20, aes(x = time, ymin = Cori.025, 
+                                      ymax = Cori.975), fill = "gray", 
                 alpha = 0.3) +
-    geom_line(data = true_dat, aes(x = time, y = true_rt), color = "black", 
+    geom_line(data = true_dat20, aes(x = time, y = true_rt), color = "black", 
               linetype = "dashed") +
-    geom_line(data = pairs_res, aes(x = t_start, y = `Median(R)`), 
+    geom_line(data = cori20, aes(x = time, y = Cori.mean), 
                                     color = "#006C67") +
     labs(x = NULL, y = expression(R[t]), color = NULL, 
-         title = "Cori pairs data (Cori B)") 
+         title = "Degree 20") 
 
-  # Panel 3: CoriC (Parametric Cori)
+  # Panel 3: Cori50
   p3 <- ggplot() +
     common_layers +
-    geom_ribbon(data = coriC, aes(x = time, ymin = lowerRt, ymax = upperRt), 
-                fill = "gray", alpha = 0.3) +
-    geom_line(data = true_dat, aes(x = time, y = true_rt), color = "black", 
+    geom_ribbon(data = cori50, aes(x = time, ymin = Cori.025, 
+                                   ymax = Cori.975), fill = "gray", 
+                alpha = 0.3) +
+    geom_line(data = true_dat50, aes(x = time, y = true_rt), color = "black", 
               linetype = "dashed") +
-    geom_line(data = coriC, aes(x = time, y = estimate), color = "#006C67") +
+    geom_line(data = cori50, aes(x = time, y = Cori.mean), color = "#006C67") +
     labs(x = "Time (days)", y = expression(R[t]), color = NULL, 
-         title = "Parametric Cori (Cori C)") 
+         title = "Degree 50") 
   
   # Combine panels
-  (p1 | p2 | p3) + 
+  (p3 | p2 | p1) + 
     plot_layout(axes = "collect", guides = "collect") & 
     theme(legend.position = "bottom")
 }
+
+cori_plots1(cori_ora, cori_ora2, cori_ora5, true_sim1, true_sim2, true_sim3, 3)
